@@ -1,16 +1,17 @@
-/**
+﻿/**
  * ============================================
  * RecipeJS - Functional Cooking App
  * IIFE Module Pattern with Recursion
+ * Features: Search, Favorites, Filters, Sorts
  * ============================================
  */
 
 const RecipeApp = (() => {
-    
+
     // ============================================
     // PRIVATE: RECIPE DATA
     // ============================================
-    
+
     const recipes = [
         {
             id: 1,
@@ -62,7 +63,7 @@ const RecipeApp = (() => {
                 "Salt and pepper"
             ],
             steps: [
-                "Preheat oven to 250°C (480°F)",
+                "Preheat oven to 250C (480F)",
                 {
                     text: "Prepare the base",
                     substeps: [
@@ -138,7 +139,7 @@ const RecipeApp = (() => {
                 "Vanilla ice cream"
             ],
             steps: [
-                "Preheat oven to 200°C (390°F)",
+                "Preheat oven to 200C (390F)",
                 "Butter and flour 4 ramekins",
                 {
                     text: "Prepare chocolate mixture",
@@ -191,7 +192,7 @@ const RecipeApp = (() => {
             steps: [
                 "Cook quinoa according to package directions",
                 "Peel and chop sweet potato into cubes",
-                "Roast sweet potato at 200°C for 20 minutes",
+                "Roast sweet potato at 200C for 20 minutes",
                 {
                     text: "Prepare vegetables",
                     substeps: [
@@ -269,7 +270,7 @@ const RecipeApp = (() => {
                 "White wine"
             ],
             steps: [
-                "Preheat oven to 200°C (390°F)",
+                "Preheat oven to 200C (390F)",
                 {
                     text: "Prepare parchment packets",
                     substeps: [
@@ -333,181 +334,172 @@ const RecipeApp = (() => {
             ]
         }
     ];
-    
+
     // ============================================
     // PRIVATE: STATE VARIABLES
     // ============================================
-    
+
     let currentFilter = 'all';
     let currentSort = 'none';
     let filteredAndSortedRecipes = [...recipes];
-    
+    let searchQuery = '';
+    let favorites = JSON.parse(localStorage.getItem('recipeFavorites')) || [];
+    let debounceTimer;
+
     // ============================================
     // PRIVATE: DOM REFERENCES
     // ============================================
-    
+
     const recipeContainer = document.querySelector('#recipe-container');
     const filterButtons = document.querySelectorAll('.filter-btn');
     const sortButtons = document.querySelectorAll('.sort-btn');
-    
+    const searchInput = document.querySelector('#search-input');
+    const clearSearchBtn = document.querySelector('#clear-search');
+    const recipeCountDisplay = document.querySelector('#recipe-count');
+
     // ============================================
     // PRIVATE: RECURSIVE FUNCTION FOR STEPS
     // ============================================
-    
-    /**
-     * Recursively render steps with support for nested substeps
-     * @param {Array} steps - Array of steps (can include nested objects)
-     * @param {number} level - Current nesting level (for CSS class)
-     * @returns {string} HTML string for the steps list
-     */
+
     const renderSteps = (steps, level = 0) => {
-        // Determine CSS class based on nesting level
         const listClass = level === 0 ? 'steps-list' : 'substeps-list';
-        
         let html = `<ol class="${listClass}">`;
-        
+
         steps.forEach(step => {
-            // Check if step is string or object with substeps
             if (typeof step === 'string') {
-                // Simple step - just render as list item
                 html += `<li>${step}</li>`;
             } else if (typeof step === 'object' && step.text) {
-                // Nested step - has text and substeps
                 html += `<li>`;
                 html += step.text;
-                
-                // Recursively call renderSteps for substeps
+
                 if (step.substeps && step.substeps.length > 0) {
-                    // RECURSIVE CALL - Handles any depth of nesting!
                     html += renderSteps(step.substeps, level + 1);
                 }
-                
+
                 html += `</li>`;
             }
         });
-        
+
         html += `</ol>`;
         return html;
     };
-    
-    // ============================================
-    // PRIVATE: CREATE STEPS HTML
-    // ============================================
-    
-    /**
-     * Wrapper function to create steps HTML for a recipe
-     * @param {Array} steps - Recipe steps array
-     * @returns {string} HTML for steps
-     */
+
     const createStepsHTML = (steps) => {
         if (!steps || steps.length === 0) {
             return '<p>No steps available</p>';
         }
-        
         return renderSteps(steps);
     };
-    
+
     // ============================================
     // PRIVATE: CREATE RECIPE CARD
     // ============================================
-    
-    /**
-     * Create HTML for a single recipe card with toggle buttons
-     * @param {Object} recipe - Recipe object
-     * @returns {string} HTML for recipe card
-     */
+
     const createRecipeCard = (recipe) => {
+        const isFavorited = favorites.includes(recipe.id);
+        const heartIcon = isFavorited ? '' : '';
+
         return `
             <div class="recipe-card" data-id="${recipe.id}">
+                <button class="favorite-btn ${isFavorited ? 'favorited' : ''}" 
+                        data-recipe-id="${recipe.id}">
+                    ${heartIcon}
+                </button>
+
                 <h3>${recipe.title}</h3>
                 <div class="recipe-meta">
-                    <span>⏱️ ${recipe.time} min</span>
+                    <span> ${recipe.time} min</span>
                     <span class="difficulty ${recipe.difficulty}">${recipe.difficulty.toUpperCase()}</span>
                 </div>
                 <p>${recipe.description}</p>
-                
-                <!-- Toggle Buttons -->
+
                 <div class="card-actions">
                     <button class="toggle-btn" data-recipe-id="${recipe.id}" data-toggle="steps">
-                        📋 Show Steps
+                         Show Steps
                     </button>
                     <button class="toggle-btn" data-recipe-id="${recipe.id}" data-toggle="ingredients">
-                        🥗 Show Ingredients
+                         Show Ingredients
                     </button>
                 </div>
-                
-                <!-- Ingredients Section (hidden by default) -->
+
                 <div class="ingredients-container" data-recipe-id="${recipe.id}">
-                    <h4>🥗 Ingredients:</h4>
+                    <h4> Ingredients:</h4>
                     <ul>
                         ${recipe.ingredients.map(ingredient => `<li>${ingredient}</li>`).join('')}
                     </ul>
                 </div>
-                
-                <!-- Steps Section (hidden by default) -->
+
                 <div class="steps-container" data-recipe-id="${recipe.id}">
-                    <h4>📋 Cooking Steps:</h4>
+                    <h4> Cooking Steps:</h4>
                     ${createStepsHTML(recipe.steps)}
                 </div>
             </div>
         `;
     };
-    
+
     // ============================================
     // PRIVATE: FILTER FUNCTIONS
     // ============================================
-    
-    /**
-     * Filter recipes by difficulty level
-     * @param {Array} recipesToFilter - Array of recipes
-     * @param {string} difficulty - Difficulty level
-     * @returns {Array} Filtered recipes
-     */
+
     const filterByDifficulty = (recipesToFilter, difficulty) => {
         if (difficulty === 'all') {
             return recipesToFilter;
         }
         return recipesToFilter.filter(recipe => recipe.difficulty === difficulty);
     };
-    
-    /**
-     * Apply filter to recipes
-     * @param {Array} recipesToFilter - Array of recipes
-     * @param {string} filterType - Filter type
-     * @returns {Array} Filtered recipes
-     */
-    const applyFilter = (recipesToFilter, filterType) => {
-        return filterByDifficulty(recipesToFilter, filterType);
+
+    const filterBySearch = (recipesToFilter, query) => {
+        if (!query || query.trim() === '') {
+            return recipesToFilter;
+        }
+
+        const lowerQuery = query.toLowerCase().trim();
+
+        return recipesToFilter.filter(recipe => {
+            const titleMatch = recipe.title.toLowerCase().includes(lowerQuery);
+
+            const ingredientMatch = recipe.ingredients.some(ingredient =>
+                ingredient.toLowerCase().includes(lowerQuery)
+            );
+
+            const descriptionMatch = recipe.description.toLowerCase().includes(lowerQuery);
+
+            return titleMatch || ingredientMatch || descriptionMatch;
+        });
     };
-    
+
+    const filterFavorites = (recipesToFilter) => {
+        return recipesToFilter.filter(recipe => favorites.includes(recipe.id));
+    };
+
+    const applyFilter = (recipesToFilter, filterType) => {
+        switch (filterType) {
+            case 'easy':
+                return filterByDifficulty(recipesToFilter, 'easy');
+            case 'medium':
+                return filterByDifficulty(recipesToFilter, 'medium');
+            case 'hard':
+                return filterByDifficulty(recipesToFilter, 'hard');
+            case 'favorites':
+                return filterFavorites(recipesToFilter);
+            case 'all':
+            default:
+                return recipesToFilter;
+        }
+    };
+
     // ============================================
     // PRIVATE: SORT FUNCTIONS
     // ============================================
-    
-    /**
-     * Sort recipes by name (A-Z)
-     * @param {Array} recipesToSort - Array of recipes
-     * @returns {Array} Sorted recipes
-     */
+
     const sortByName = (recipesToSort) => {
         return [...recipesToSort].sort((a, b) => a.title.localeCompare(b.title));
     };
-    
-    /**
-     * Sort recipes by time (quick first)
-     * @param {Array} recipesToSort - Array of recipes
-     * @returns {Array} Sorted recipes
-     */
+
     const sortByTime = (recipesToSort) => {
         return [...recipesToSort].sort((a, b) => a.time - b.time);
     };
-    
-    /**
-     * Apply sort to recipes
-     * @param {Array} recipesToSort - Array of recipes
-     * @param {string} sortType - Sort type
-     * @returns {Array} Sorted recipes
-     */
+
     const applySort = (recipesToSort, sortType) => {
         switch (sortType) {
             case 'name':
@@ -518,58 +510,29 @@ const RecipeApp = (() => {
                 return recipesToSort;
         }
     };
-    
+
     // ============================================
     // PRIVATE: RENDER RECIPES
     // ============================================
-    
-    /**
-     * Render recipe cards to the DOM
-     * @param {Array} recipesToRender - Array of recipes to display
-     */
+
     const renderRecipes = (recipesToRender) => {
         recipeContainer.innerHTML = '';
-        
+
         if (recipesToRender.length === 0) {
             recipeContainer.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: white; padding: 2rem;">No recipes found</p>';
             return;
         }
-        
+
         recipesToRender.forEach(recipe => {
             recipeContainer.innerHTML += createRecipeCard(recipe);
         });
     };
-    
+
     // ============================================
-    // PRIVATE: UPDATE DISPLAY
+    // PRIVATE: UI HELPER FUNCTIONS
     // ============================================
-    
-    /**
-     * Update the display by applying filters and sorts
-     */
-    const updateDisplay = () => {
-        // Apply filter first
-        let results = applyFilter(recipes, currentFilter);
-        
-        // Then apply sort
-        results = applySort(results, currentSort);
-        
-        // Store for reference
-        filteredAndSortedRecipes = results;
-        
-        // Render to DOM
-        renderRecipes(results);
-    };
-    
-    // ============================================
-    // PRIVATE: UPDATE ACTIVE BUTTONS
-    // ============================================
-    
-    /**
-     * Update visual state of filter and sort buttons
-     */
+
     const updateActiveButtons = () => {
-        // Update filter buttons
         filterButtons.forEach(btn => {
             if (btn.dataset.filter === currentFilter) {
                 btn.classList.add('active');
@@ -577,8 +540,7 @@ const RecipeApp = (() => {
                 btn.classList.remove('active');
             }
         });
-        
-        // Update sort buttons
+
         sortButtons.forEach(btn => {
             if (btn.dataset.sort === currentSort) {
                 btn.classList.add('active');
@@ -587,145 +549,189 @@ const RecipeApp = (() => {
             }
         });
     };
-    
+
+    const updateRecipeCounter = (showing, total) => {
+        if (recipeCountDisplay) {
+            recipeCountDisplay.textContent = `Showing ${showing} of ${total} recipes`;
+        }
+    };
+
+    // ============================================
+    // PRIVATE: UPDATE DISPLAY
+    // ============================================
+
+    const updateDisplay = () => {
+        let results = filterBySearch(recipes, searchQuery);
+        results = applyFilter(results, currentFilter);
+        results = applySort(results, currentSort);
+
+        filteredAndSortedRecipes = results;
+
+        updateRecipeCounter(results.length, recipes.length);
+
+        renderRecipes(results);
+    };
+
+    // ============================================
+    // PRIVATE: FAVORITES MANAGEMENT
+    // ============================================
+
+    const saveFavorites = () => {
+        localStorage.setItem('recipeFavorites', JSON.stringify(favorites));
+    };
+
+    const toggleFavorite = (recipeId) => {
+        const id = parseInt(recipeId);
+
+        if (favorites.includes(id)) {
+            favorites = favorites.filter(favId => favId !== id);
+        } else {
+            favorites.push(id);
+        }
+
+        saveFavorites();
+        updateDisplay();
+    };
+
     // ============================================
     // PRIVATE: EVENT HANDLERS
     // ============================================
-    
-    /**
-     * Handle filter button clicks
-     * @param {Event} event - Click event
-     */
+
     const handleFilterClick = (event) => {
         currentFilter = event.target.dataset.filter;
         updateActiveButtons();
         updateDisplay();
     };
-    
-    /**
-     * Handle sort button clicks
-     * @param {Event} event - Click event
-     */
+
     const handleSortClick = (event) => {
         currentSort = event.target.dataset.sort;
         updateActiveButtons();
         updateDisplay();
     };
-    
-    /**
-     * Handle toggle button clicks (Event Delegation)
-     * Expands/collapses ingredients or steps containers
-     * @param {Event} event - Click event
-     */
+
     const handleToggleClick = (event) => {
-        // Check if clicked element is a toggle button
         if (!event.target.classList.contains('toggle-btn')) {
-            return;  // Not a toggle button, ignore
+            return;
         }
-        
+
         const button = event.target;
         const recipeId = button.dataset.recipeId;
-        const toggleType = button.dataset.toggle;  // "steps" or "ingredients"
-        
-        // Find the corresponding container
+        const toggleType = button.dataset.toggle;
+
         const containerClass = toggleType === 'steps' ? 'steps-container' : 'ingredients-container';
         const container = document.querySelector(`.${containerClass}[data-recipe-id="${recipeId}"]`);
-        
-        // Toggle visibility
+
         if (container) {
             container.classList.toggle('visible');
-            
-            // Update button text to reflect state
+
             const isVisible = container.classList.contains('visible');
             if (toggleType === 'steps') {
-                button.textContent = isVisible ? '📋 Hide Steps' : '📋 Show Steps';
+                button.textContent = isVisible ? ' Hide Steps' : ' Show Steps';
             } else {
-                button.textContent = isVisible ? '🥗 Hide Ingredients' : '🥗 Show Ingredients';
+                button.textContent = isVisible ? ' Hide Ingredients' : ' Show Ingredients';
             }
         }
     };
-    
+
+    const handleSearchInput = (event) => {
+        const query = event.target.value;
+
+        if (clearSearchBtn) {
+            clearSearchBtn.style.display = query ? 'block' : 'none';
+        }
+
+        clearTimeout(debounceTimer);
+
+        debounceTimer = setTimeout(() => {
+            searchQuery = query;
+            updateDisplay();
+        }, 300);
+    };
+
+    const handleClearSearch = () => {
+        searchQuery = '';
+        if (searchInput) {
+            searchInput.value = '';
+        }
+        if (clearSearchBtn) {
+            clearSearchBtn.style.display = 'none';
+        }
+        updateDisplay();
+    };
+
+    const handleFavoriteClick = (event) => {
+        if (!event.target.classList.contains('favorite-btn')) {
+            return;
+        }
+
+        const recipeId = event.target.dataset.recipeId;
+        toggleFavorite(recipeId);
+    };
+
     // ============================================
     // PRIVATE: SETUP EVENT LISTENERS
     // ============================================
-    
-    /**
-     * Setup all event listeners for the app
-     */
+
     const setupEventListeners = () => {
-        // Filter buttons - individual listeners
         filterButtons.forEach(btn => {
             btn.addEventListener('click', handleFilterClick);
         });
-        
-        // Sort buttons - individual listeners
+
         sortButtons.forEach(btn => {
             btn.addEventListener('click', handleSortClick);
         });
-        
-        // Toggle buttons - Event delegation (one listener on parent)
-        // This works for all current and future toggle buttons
+
         recipeContainer.addEventListener('click', handleToggleClick);
-        
-        console.log('✓ Event listeners attached!');
+
+        if (searchInput) {
+            searchInput.addEventListener('input', handleSearchInput);
+        }
+
+        if (clearSearchBtn) {
+            clearSearchBtn.addEventListener('click', handleClearSearch);
+        }
+
+        recipeContainer.addEventListener('click', handleFavoriteClick);
+
+        console.log(' Event listeners attached!');
     };
-    
+
     // ============================================
     // PRIVATE: INITIALIZATION
     // ============================================
-    
-    /**
-     * Initialize the app
-     */
+
     const init = () => {
-        console.log('%cRecipeApp initializing...', 'color: #667eea; font-weight: bold; font-size: 14px;');
-        
+        console.log('%c RecipeApp initializing...', 'color: #667eea; font-weight: bold; font-size: 14px;');
         setupEventListeners();
         updateActiveButtons();
         updateDisplay();
-        
-        console.log('%cRecipeApp ready! 🍳', 'color: #667eea; font-weight: bold; font-size: 14px;');
+
+        console.log('%c RecipeApp ready!', 'color: #667eea; font-weight: bold; font-size: 14px;');
+        console.log(`%c ${recipes.length} recipes loaded`, 'color: #28a745; font-size: 12px;');
+        console.log(`%c  ${favorites.length} favorites saved`, 'color: #dc3545; font-size: 12px;');
     };
-    
+
     // ============================================
     // PUBLIC API
     // ============================================
-    // Only these methods are accessible from outside the IIFE
-    
+
     return {
-        /**
-         * Initialize the application
-         */
-        init: init,
-        
-        /**
-         * Public method to update display (used by event handlers)
-         */
-        updateDisplay: updateDisplay,
-        
-        /**
-         * Public method to get current recipes (for debugging)
-         */
+        init,
+        updateDisplay,
         getRecipes: () => recipes,
-        
-        /**
-         * Public method to get filtered and sorted recipes
-         */
         getDisplayedRecipes: () => filteredAndSortedRecipes
     };
-    
+
 })();
 
 // ============================================
 // START THE APPLICATION
 // ============================================
 
-// Initialize app when DOM is ready
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
         RecipeApp.init();
     });
 } else {
-    // DOM already loaded
     RecipeApp.init();
 }
