@@ -1,0 +1,65 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RecipeJS - Functional Cooking</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1> RecipeJS - Functional Cooking</h1>
+        <p>Discover delicious recipes with step-by-step instructions</p>
+        
+        <!-- NEW: Search Container -->
+        <div class="search-container">
+            <input 
+                type="text" 
+                id="search-input" 
+                placeholder="Search recipes or ingredients..."
+                autocomplete="off"
+            >
+            <button id="clear-search" class="clear-btn" style="display: none;">
+                
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <!-- Filter and Sort Controls -->
+        <section class="controls">
+            <div class="filter-section">
+                <h3>Filter by Difficulty:</h3>
+                <button class="filter-btn" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="easy">Easy</button>
+                <button class="filter-btn" data-filter="medium">Medium</button>
+                <button class="filter-btn" data-filter="hard">Hard</button>
+                <button class="filter-btn" data-filter="favorites"> Favorites Only</button>
+            </div>
+
+            <div class="sort-section">
+                <h3>Sort by:</h3>
+                <button class="sort-btn" data-sort="none">Default</button>
+                <button class="sort-btn" data-sort="name">Name (A-Z)</button>
+                <button class="sort-btn" data-sort="time">Time (Quick First)</button>
+            </div>
+        </section>
+
+        <!-- NEW: Recipe Counter -->
+        <div class="recipe-info">
+            <p id="recipe-count">Showing 8 of 8 recipes</p>
+        </div>
+
+        <!-- Recipe Cards Container -->
+        <section id="recipe-container" class="recipe-container">
+            <!-- Recipe cards will be inserted here by JavaScript -->
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 RecipeJS - Functional Cooking App</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
